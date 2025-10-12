@@ -1,30 +1,65 @@
 pipeline {
     agent any
 
+    tools {
+        jdk 'jdk17'
+        nodejs 'node16'
+    }
+
+    environment {
+        SCANNER_HOME = tool 'sonar-scanner'
+    }
+
     stages {
-        stage('Build') {
+        stage('Clean Workspace') {
             steps {
-                echo "Building Netflix app..."
+                cleanWs()
             }
         }
 
-        stage('Test') {
+        stage('Checkout from Git') {
             steps {
-                echo "Running tests..."
+                git branch: 'main', url: 'https://github.com/Chellurigayathridevi/netflix-app.git'
             }
         }
 
-        stage('Deploy') {
+        stage('Sonarqube Analysis') {
             steps {
-                echo "Deploying to server..."
+                withSonarQubeEnv('sonar-server') {
+                    sh """${SCANNER_HOME}/bin/sonar-scanner \
+                        -Dsonar.projectName=Netflix \
+                        -Dsonar.projectKey=Netflix"""
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                script {
+                    waitForQualityGate abortPipeline: false, credentialsId: 'Sonar-token'
+                }
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                sh 'npm install'
             }
         }
     }
 
     post {
         always {
-            echo "Pipeline finished successfully!"
+            emailext attachLog: true,
+                subject: "'${currentBuild.result}'",
+                body: "Project: ${env.JOB_NAME}<br/>" +
+                    "Build Number: ${env.BUILD_NUMBER}<br/>" +
+                    "URL: ${env.BUILD_URL}<br/>",
+                to: 'chgdevi714@gmail.com',
+                attachmentsPattern: 'trivyfs.txt,trivyimage.txt'
         }
     }
 }
 
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
