@@ -1,34 +1,41 @@
 pipeline {
     agent any
-
+    environment {
+        // define env variables if needed
+    }
+    tools {
+        // define tools if needed, e.g., maven, sonar
+    }
     stages {
         stage('Checkout') {
             steps {
-                checkout scm
+                git url: 'https://github.com/Chellurigayathridevi/netflix-app.git', branch: 'main'
             }
         }
         stage('Build') {
             steps {
-                echo "Building Netflix app..."
+                sh './gradlew build'
             }
         }
-        stage('Test') {
+        stage('SonarQube Scan') {
             steps {
-                echo "Running tests..."
+                withSonarQubeEnv('SonarQube') {
+                    sh './gradlew sonarqube'
+                }
             }
         }
-        stage('Deploy') {
+        stage('Docker Build') {
             steps {
-                echo "Deploying app..."
+                sh 'docker build -t netflix-app .'
             }
         }
     }
-
     post {
         always {
-            emailext to: 'chgdevi714@gmail.com',
-                     subject: "Jenkins Build - ${currentBuild.currentResult}",
-                     body: "Build status: ${currentBuild.currentResult}"
+            echo 'Pipeline finished.'
+        }
+        failure {
+            emailext to: 'chgdevi714@gmail.com', subject: 'Build Failed', body: 'Check Jenkins console.'
         }
     }
 }
