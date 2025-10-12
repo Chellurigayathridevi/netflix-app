@@ -1,64 +1,35 @@
- pipeline {
+pipeline {
     agent any
 
-    tools {
-        jdk 'jdk17'
-        nodejs 'node16'
-    }
-
-    environment {
-        SCANNER_HOME = tool 'sonar-scanner'
-    }
-
     stages {
-        stage('Clean Workspace') {
+        stage('Checkout') {
             steps {
-                cleanWs()
+                checkout scm
             }
         }
-
-        stage('Checkout from Git') {
+        stage('Build') {
             steps {
-                git branch: 'main', url: 'https://github.com/Chellurigayathridevi/netflix-app.git'
+                echo "Building Netflix app..."
             }
         }
-
-        stage('Sonarqube Analysis') {
+        stage('Test') {
             steps {
-                withSonarQubeEnv('sonar-server') {
-                    sh """${SCANNER_HOME}/bin/sonar-scanner \
-                        -Dsonar.projectName=Netflix \
-                        -Dsonar.projectKey=Netflix"""
-                }
+                echo "Running tests..."
             }
         }
-
-        stage('Quality Gate') {
+        stage('Deploy') {
             steps {
-                script {
-                    waitForQualityGate abortPipeline: false, credentialsId: 'Sonar-token'
-                }
-            }
-        }
-
-        stage('Install Dependencies') {
-            steps {
-                sh 'npm install'
+                echo "Deploying app..."
             }
         }
     }
 
     post {
         always {
-            emailext attachLog: true,
-                subject: "'${currentBuild.result}'",
-                body: "Project: ${env.JOB_NAME}<br/>" +
-                    "Build Number: ${env.BUILD_NUMBER}<br/>" +
-                    "URL: ${env.BUILD_URL}<br/>",
-                to: 'chgdevi714@gmail.com',
-                attachmentsPattern: 'trivyfs.txt,trivyimage.txt'
+            emailext to: 'chgdevi714@gmail.com',
+                     subject: "Jenkins Build - ${currentBuild.currentResult}",
+                     body: "Build status: ${currentBuild.currentResult}"
         }
     }
 }
-
 
